@@ -202,9 +202,9 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 ---
 
 ## 未決事項（実装中に判断が必要）
-1. **提出期限**（スケジュール・P2 をどこまでやるかに影響）
-2. **スライドの作成手段**（Google スライド / Marp / Keynote 等）— 図は `outputs/figures` から貼る前提
-3. H2 の閾値定義（P95）でよいか — 感度分析を併記する前提で暫定採用
+1. ~~提出期限~~ → **2026-12-09（水）提出** で確定
+2. ~~スライドの作成手段~~ → **Google スライドで作成し、PDF で書き出して提出** で確定。図は `outputs/figures` から貼る
+3. H2 の閾値定義（P95）でよいか — ユーザーが全体の流れを把握してから進め方とあわせて決める（保留中）
 
 ## GSTACK REVIEW REPORT
 | Review | Runs | Status | Findings |
@@ -213,4 +213,4 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 | plan-eng-review | 1 | DONE | CRITICAL 4件（リーク・off-by-one・分割・スケーラ）→ テスト計画に反映 |
 
 VERDICT: 実装着手可（T1 から）。outside voice（独立レビュー）は未実施。
-未決: 提出期限 / スライド作成手段 / 閾値定義（暫定 P95）
+未決: 閾値定義（暫定 P95）と進め方（ユーザーが流れを把握してから決定）
