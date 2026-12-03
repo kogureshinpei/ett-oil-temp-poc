@@ -1,0 +1,17 @@
+# 課題資料（第三者開示禁止）— 絶対にコミットしない
+docs/assignment/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# 生成物（再生成可能なもの）
+outputs/runs/
+*.ckpt
+
+.DS_Store
+.env
