@@ -136,7 +136,8 @@ for ax, n in zip(axes, names, strict=True):
         ax.bar(x + (i - 1) * 0.27, s[m], width=0.27, color=c, label=lab)
     ax.set(xticks=x, xticklabels=[f"{h}時間後" for h in s.index], ylabel="平均誤差 MAE（℃）",
            title=f"{n}: 温度予測の誤差（小さいほど良い）")
-    ax.legend(fontsize=9)
+fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=10,
+           bbox_to_anchor=(0.5, -0.08))
 save(fig, "model_01_mae_by_horizon")
 
 # 2) 評価期間別（24h）
@@ -193,7 +194,7 @@ for ax, (title, g) in zip(axes, panels, strict=True):
     ax.plot([0, 100], [0, 100], color="gray", ls=":")
     ax.set(xlabel="出した確率 %", ylabel="実際に超えた割合 %", title=f"ETTh2 {title}",
            xlim=(0, 100), ylim=(0, 100))
-fig.suptitle("「○○%」は信用できるか（対角線に近いほど良い）")
+fig.suptitle("「○○%」は信用できるか（対角線に近いほど良い）", y=1.04)
 save(fig, "model_05_calibration")
 
 # 6) 当たり方（適合率-再現率）と現行の判断・採用した基準
@@ -215,7 +216,7 @@ for ax, (use, g) in zip(axes, panels, strict=True):
            ylabel="適合率 %（警報のうち当たった割合）", title=titles[use],
            xlim=(0, 102), ylim=(0, 102))
     ax.legend(fontsize=8, loc="lower left")
-fig.suptitle("ETTh2: 警報の当たり方（右上ほど良い）")
+fig.suptitle("ETTh2: 警報の当たり方（右上ほど良い）", y=1.04)
 save(fig, "model_06_pr_curves")
 
 
@@ -244,7 +245,7 @@ print("\n[SHAP 寄与の割合]\n", grp.round(2))
 fig, ax = plt.subplots(figsize=(10, 3.5))
 (grp.T * 100).plot.barh(stacked=True, ax=ax, color=["#2E5EAA", "#D9822B", "#6BAF5B"])
 ax.set(xlabel="予測への寄与の割合 %（SHAP 絶対値の平均）", title="温度予測は何を手がかりにしているか")
-ax.legend(fontsize=9, loc="lower right")
+ax.legend(fontsize=10, loc="upper left", bbox_to_anchor=(1.01, 1))
 save(fig, "model_07_shap_groups")
 
 # ================= 変圧器間の汎化（最終 fold） =================

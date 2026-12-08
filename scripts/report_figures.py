@@ -36,6 +36,5 @@ for ax, n in zip(axes, ["ETTh1", "ETTh2"], strict=True):
     g.plot.bar(ax=ax, rot=0, color=["#C9D1D9", COLORS["model"], "#9AA5B1"])
     ax.set(title=f"{n}: 予測誤差 MAE（℃）", ylabel="℃")
     ax.legend(fontsize=8)
-fig.suptitle("年によって温度水準が変わるため、「今からの変化量」を予測する設計にした", y=1.03)
 save(fig, "report_02_design_ablation")
 print("ok")

@@ -189,7 +189,7 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 - [x] T9 (P2) 汎化検証 ETTh1⇄ETTh2
 - [x] T10 (P1) `scripts/run_all.py`（`--smoke` で動作確認のみ）
 - [x] T11 (P1) README（再現手順・データ出典・ライセンス・結果要約）
-- [ ] T12 (P1) 報告スライド — 下書き `report/slides_draft.md` 完成。ユーザーが Google スライドに流し込み → PDF を `report/` に置く
+- [x] T12 (P1) 報告スライド: `scripts/build_slides.py` → PPTX → Google スライド（Drive）→ `report/poc_report.pdf`。ユーザー確認待ち
 - [ ] T13 (P1) 提出前チェック: 履歴に `docs/assignment/` が無いこと → Public 化 → URL 提出
 
 ---
