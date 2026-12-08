@@ -146,7 +146,7 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 - 規模は小さい（1.7 万行 × 2）。CPU で全実験 数分〜十数分が目標。GPU 前提にしない。
 - 再現性 = 運用時の「デプロイ」に相当: `uv.lock` 固定、seed 固定、`uv run python scripts/run_all.py` 一発で図表を再生成。
 - スライドの数値・図は**すべて `outputs/` 由来**。手で数値を書き写さない（書き写すときは出典ファイル名を併記）。
-- データライセンス: ETDataset は CC BY-ND 4.0（提出前に原リポジトリで再確認）。改変せず同梱し、README に出典を明記。
+- データライセンス: ETDataset は CC BY-ND 4.0（2026-12-08 原リポジトリの LICENSE で確認済み）。改変せず同梱し、README に出典を明記。
 
 ---
 
@@ -188,8 +188,8 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 - [x] T8 (P2) SHAP（LightGBM 組込みの寄与度）
 - [x] T9 (P2) 汎化検証 ETTh1⇄ETTh2
 - [x] T10 (P1) `scripts/run_all.py`（`--smoke` で動作確認のみ）
-- [ ] T11 (P1) README（再現手順・データ出典・ライセンス・結果要約）
-- [ ] T12 (P1) 報告スライド（Google スライド → PDF、メッセージ & ボディ構成）
+- [x] T11 (P1) README（再現手順・データ出典・ライセンス・結果要約）
+- [ ] T12 (P1) 報告スライド — 下書き `report/slides_draft.md` 完成。ユーザーが Google スライドに流し込み → PDF を `report/` に置く
 - [ ] T13 (P1) 提出前チェック: 履歴に `docs/assignment/` が無いこと → Public 化 → URL 提出
 
 ---
