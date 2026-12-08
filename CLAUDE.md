@@ -174,23 +174,31 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 ---
 
 ## 9. 実装タスク（優先度 P1 = 提出に必須）
-- [ ] T1 (P1) data/features/splits + CRITICAL テスト一式
-- [ ] T2 (P1) EDA notebook（季節性・負荷との相関・ETTh1/h2 の差・自己相関）→ 示唆 3〜5 個に言語化
-- [ ] T3 (P1) baselines（persistence / seasonal-naive / 現行閾値監視）
-- [ ] T4 (P1) LightGBM direct × 3 ホライズン × 分位点
-- [ ] T5 (P1) evaluate + alerts（点・区間・警報）
-- [ ] T6 (P1) ローリング検証（季節別）
-- [ ] T7 (P2) DLinear（3 seed）
-- [ ] T8 (P2) SHAP
-- [ ] T9 (P2) 汎化検証 ETTh1⇄ETTh2
-- [ ] T10 (P1) `scripts/run_all.py` + smoke テスト
-- [ ] T11 (P1) README（再現手順・データ出典・ライセンス）
-- [ ] T12 (P1) 報告スライド PDF（メッセージ & ボディ構成）
+- [x] T1 (P1) data/features/splits + CRITICAL テスト一式（`tests/test_pipeline.py`）
+- [x] T2 (P1) EDA（`scripts/eda.py`、notebook ではなくスクリプトで図表を出す）
+- [x] T3 (P1) baselines（persistence / seasonal-naive / 現行閾値監視 / 気候値）
+- [x] T4 (P1) LightGBM direct × 3 ホライズン（回帰 + 超過確率の分類）
+- [x] T5 (P1) evaluate（MAE・Brier・PR-AUC・警報の適合率/再現率・エピソード単位・確率の信頼性）
+- [x] T6 (P1) ローリング検証（2 ヶ月 × 6 期間）
+- [ ] ~~T7 (P2) DLinear~~ → 締切のため削除（§10）
+- [x] T8 (P2) SHAP（LightGBM 組込みの寄与度）
+- [x] T9 (P2) 汎化検証 ETTh1⇄ETTh2
+- [x] T10 (P1) `scripts/run_all.py`（`--smoke` で動作確認のみ）
+- [ ] T11 (P1) README（再現手順・データ出典・ライセンス・結果要約）
+- [ ] T12 (P1) 報告スライド（Google スライド → PDF、メッセージ & ボディ構成）
 - [ ] T13 (P1) 提出前チェック: 履歴に `docs/assignment/` が無いこと → Public 化 → URL 提出
 
-並列化: T1 完了後、{T3–T6} / {T7} / {T2} は独立レーン（同一ファイルを触らないこと）。T8・T9 は T4 後。T12 は最後。
-
 ---
+
+## 10. 実装で変わった判断（2026-12-08）
+| 当初計画 | 変更後 | 理由（根拠ファイル） |
+|---|---|---|
+| 標準分割 12/4/4 ヶ月 + ローリング | **ローリングのみ**（2017-07 以降を 2 ヶ月ずつ 6 期間） | 標準分割のテストは 11〜2 月＝冬で高温イベントが 0 件。警報を評価できない |
+| 温度の水準を予測 | **今からの変化量を予測**、過去の温度は「今との差」、季節特徴は不使用 | ETTh1 は年ごとに温度水準が約 10℃ 低下。水準・季節を覚えると外れる（`outputs/tables/ablation_target.csv`）。ケース別の使い分けは評価データを見た選択になるため単一設定に統一 |
+| 分位点で予測区間 | **超過確率を直接出す分類モデル** | ユーザーの方針「超える可能性 ○○% を知らせる」に直結 |
+| DLinear 比較 | 削除 | 締切。GBDT + ベースラインで結論が出る |
+| — | **毎月 31 日を目的変数から除外** | 両変圧器とも 31 日（全 14 日）は全列が 1 日中一定の埋め値（`data.artifact_hours`） |
+| 閾値 P95（暫定） | 最初の 1 年の P95（ETTh1 35.2℃ / ETTh2 46.4℃）で確定運用 | ETTh1 は 2017 年以降この閾値を一度も超えない → 警報評価は ETTh2 で行い、ETTh1 は「運用変化で高温が消えた」事例として扱う |
 
 ## 開発ルール
 - Python 3.12 / uv。実行は `uv run ...`、依存追加は `uv add`。
@@ -204,7 +212,7 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 ## 未決事項（実装中に判断が必要）
 1. ~~提出期限~~ → **2026-12-09（水）提出** で確定
 2. ~~スライドの作成手段~~ → **Google スライドで作成し、PDF で書き出して提出** で確定。図は `outputs/figures` から貼る
-3. H2 の閾値定義（P95）でよいか — ユーザーが全体の流れを把握してから進め方とあわせて決める（保留中）
+3. ~~閾値定義~~ → P95 で運用（§10）。感度分析（P90/P99）は時間があれば
 
 ## GSTACK REVIEW REPORT
 | Review | Runs | Status | Findings |
@@ -212,5 +220,4 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 | plan-ceo-review (SELECTIVE) | 1 | DONE | アプローチB採用、追加3件採用・1件延期 |
 | plan-eng-review | 1 | DONE | CRITICAL 4件（リーク・off-by-one・分割・スケーラ）→ テスト計画に反映 |
 
-VERDICT: 実装着手可（T1 から）。outside voice（独立レビュー）は未実施。
-未決: 閾値定義（暫定 P95）と進め方（ユーザーが流れを把握してから決定）
+VERDICT: 分析は完了（2026-12-08）。残りは README とスライド。outside voice（独立レビュー）は未実施。
