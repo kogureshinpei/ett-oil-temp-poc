@@ -12,7 +12,7 @@ import pandas as pd
 
 from ettpoc.data import LOAD_COLS, TARGET, artifact_hours
 
-HORIZONS = [1, 24, 168]  # 1時間後 / 翌日 / 1週間後
+HORIZONS = [1, 24]  # 1時間後（即時対応） / 翌日（運用計画）。168h は対象外（CLAUDE.md §10）
 OT_LAGS = [1, 2, 3, 6, 12, 24, 48, 168]
 LOAD_LAGS = [1, 24]
 MAX_LOOKBACK = 168 + 168  # 最大ラグ + 最大移動窓（分割ギャップの計算に使う）

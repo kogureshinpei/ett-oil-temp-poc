@@ -48,14 +48,29 @@ def fit_regressor(X: pd.DataFrame, y: pd.Series) -> DeltaRegressor:
     return DeltaRegressor().fit(X, y)
 
 
-def fit_classifier(X: pd.DataFrame, y: pd.Series, threshold: float) -> lgb.LGBMClassifier | None:
-    labels = (y > threshold).astype(int)
-    if labels.nunique() < 2:
-        return None
-    return lgb.LGBMClassifier(**PARAMS).fit(prepare(X), labels)
+class ExceedanceClassifier:
+    """閾値超過の確率を出す分類器。
 
+    確率の補正（Platt scaling）も試したが採用しない: 学習データに夏が 1 回（2016 年）しか無く、
+    補正用データに夏が含まれないと夏の確率を過小に潰す（24h の PR-AUC 0.75→0.35）。
+    確率は「順位付けの良い目安」として使い、警報基準は用途別に置く（scripts/run_all.py の CUTOFF）。
+    """
 
-def predict_proba(model: lgb.LGBMClassifier | None, X: pd.DataFrame) -> np.ndarray:
-    if model is None:
-        return np.zeros(len(X))
-    return model.predict_proba(prepare(X))[:, 1]
+    def __init__(self, params: dict | None = None, use_prepare: bool = True):
+        self.params = params or PARAMS
+        self.use_prepare = use_prepare
+
+    def _x(self, X):
+        return prepare(X) if self.use_prepare else X
+
+    def fit(self, X: pd.DataFrame, labels: pd.Series) -> "ExceedanceClassifier":
+        labels = labels.astype(int)
+        self.const = None if labels.nunique() == 2 else float(labels.iloc[0])
+        if self.const is None:
+            self.model = lgb.LGBMClassifier(**self.params).fit(self._x(X), labels)
+        return self
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        if self.const is not None:
+            return np.full(len(X), self.const)
+        return self.model.predict_proba(self._x(X))[:, 1]

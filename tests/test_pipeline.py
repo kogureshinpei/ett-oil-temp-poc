@@ -82,3 +82,20 @@ def test_artifact_days_excluded_from_targets():
         _, y = make_xy(full, h)
         target_time = y.index + pd.Timedelta(hours=h)
         assert (target_time.day != 31).all()
+
+
+def test_daily_target_and_no_leak():
+    """翌日判定: 行 D 18:00 の目的変数は D+1 日に閾値超えがあるか。学習と評価が時間で重ならない。"""
+    from ettpoc.daily import ISSUE_HOUR, MAX_LEAD_H, make_daily_xy
+
+    full = load_ett("ETTh2")
+    thr = 40.0
+    X, y = make_daily_xy(full, thr)
+    assert (X.index.hour == ISSUE_HOUR).all()
+    t = X.index[200]
+    nxt = full.loc[t.normalize() + pd.Timedelta(days=1):].iloc[:24]
+    assert y.loc[t] == int((nxt["OT"] > thr).any())
+    for fold in rolling_folds(X.index, MAX_LEAD_H):
+        Xtr, _, Xte, _ = split(X, y, fold)
+        last_target_hour = Xtr.index.max() + pd.Timedelta(hours=MAX_LEAD_H)
+        assert last_target_hour < Xte.index.min() + pd.Timedelta(hours=24 - ISSUE_HOUR)

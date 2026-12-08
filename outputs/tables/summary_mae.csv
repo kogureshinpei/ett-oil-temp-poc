@@ -1,7 +1,5 @@
 name,h,LightGBM,persistence,seasonal_naive
 ETTh1,1,0.47,0.5,1.76
 ETTh1,24,1.85,1.76,1.76
-ETTh1,168,2.37,2.82,2.82
 ETTh2,1,0.39,0.91,3.16
 ETTh2,24,3.23,3.16,3.16
-ETTh2,168,5.54,5.43,5.43

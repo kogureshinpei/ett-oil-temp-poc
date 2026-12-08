@@ -1,4 +1,0 @@
-h,base_precision,base_recall,model_recall_at_same_precision
-1,0.866,0.866,0.979
-24,0.745,0.727,0.572
-168,0.471,0.434,
