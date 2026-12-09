@@ -14,8 +14,15 @@ import pandas as pd
 
 SEED = 42
 PARAMS = {
-    "n_estimators": 600, "learning_rate": 0.03, "num_leaves": 31, "min_child_samples": 50,
-    "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8, "random_state": SEED, "verbose": -1,
+    "n_estimators": 600,
+    "learning_rate": 0.03,
+    "num_leaves": 31,
+    "min_child_samples": 50,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "random_state": SEED,
+    "verbose": -1,
     "n_jobs": 4,
 }
 DROP = ["tgt_doy_sin", "tgt_doy_cos"]
@@ -40,8 +47,9 @@ class DeltaRegressor:
     def contributions(self, X: pd.DataFrame) -> pd.DataFrame:
         """SHAP 値（LightGBM 組込み）。変化量に対する各特徴の寄与。"""
         Xp = prepare(X)
-        return pd.DataFrame(self.model.predict(Xp, pred_contrib=True)[:, :-1],
-                            index=X.index, columns=Xp.columns)
+        return pd.DataFrame(
+            self.model.predict(Xp, pred_contrib=True)[:, :-1], index=X.index, columns=Xp.columns
+        )
 
 
 def fit_regressor(X: pd.DataFrame, y: pd.Series) -> DeltaRegressor:

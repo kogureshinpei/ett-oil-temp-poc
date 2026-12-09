@@ -93,7 +93,7 @@ def test_daily_target_and_no_leak():
     X, y = make_daily_xy(full, thr)
     assert (X.index.hour == ISSUE_HOUR).all()
     t = X.index[200]
-    nxt = full.loc[t.normalize() + pd.Timedelta(days=1):].iloc[:24]
+    nxt = full.loc[t.normalize() + pd.Timedelta(days=1) :].iloc[:24]
     assert y.loc[t] == int((nxt["OT"] > thr).any())
     for fold in rolling_folds(X.index, MAX_LEAD_H):
         Xtr, _, Xte, _ = split(X, y, fold)

@@ -31,6 +31,8 @@ from ettpoc.splits import FIRST_YEAR_END, rolling_folds, split
 #   1h  : 見逃し 9 : 誤報 1（誤報してもファンを早く回す程度）→ 0.10
 #   翌日: 見逃し 3 : 誤報 1（誤報すると人員・作業調整が無駄になる）→ 0.25
 CUTOFF = {"1h": 0.10, "24h": 0.25, "翌日": 0.25}
+RULE_MARGIN = 2.0  # 単純ルール②の「閾値の何℃手前で警報を出すか」
+RULES = {"rule_trend": "単純ルール（上昇の延長）", "rule_2stage": "単純ルール（閾値−2℃かつ上昇中）"}
 DAILY_PARAMS = lgbm.PARAMS | {"n_estimators": 300, "num_leaves": 7, "min_child_samples": 10}
 
 parser = argparse.ArgumentParser()
@@ -84,6 +86,12 @@ for n in names:
                         "prob": clf.predict_proba(Xte),
                         "exceed": (yte > thr[n]).to_numpy(),
                         "base_alert": (Xte["OT_now"] > thr[n]).to_numpy(),
+                        # 単純ルール①: 直近1時間の上昇がこのまま続くと仮定して閾値を超えるなら警報
+                        "rule_trend": (Xte["OT_now"] + Xte["OT_diff1"] * h > thr[n]).to_numpy(),
+                        # 単純ルール②: 閾値の2℃手前まで来ていて、かつ上昇中なら警報（2段階警報）
+                        "rule_2stage": (
+                            (Xte["OT_now"] >= thr[n] - RULE_MARGIN) & (Xte["OT_diff1"] > 0)
+                        ).to_numpy(),
                     },
                     index=Xte.index,
                 )
@@ -126,10 +134,11 @@ save_table(dpred, "pred_daily")
 def alert_rows(name, use, g, cutoff):
     yb = g["exceed"].to_numpy()
     out = []
-    for model, score, alert in [
+    cands = [
         ("LightGBM", g["prob"], g["prob"] >= cutoff),
         ("現行の判断", g["base_alert"].astype(float), g["base_alert"]),
-    ]:
+    ] + [(label, g[col].astype(float), g[col]) for col, label in RULES.items() if col in g]
+    for model, score, alert in cands:
         row = {
             "name": name,
             "use": use,
@@ -153,6 +162,81 @@ alerts = pd.DataFrame(rows).set_index(["name", "use", "model"])
 save_table(alerts.round(3), "summary_alert")
 cols = ["n_pos", "tp", "fp", "fn", "precision", "recall", "pr_auc", "episodes", "episode_recall"]
 print("\n[警報の評価（LightGBM は用途別の基準確率で警報）]\n", alerts[cols].round(2).to_string())
+
+
+# 空振りを同じ数にそろえたときの比較（基準の確率を動かして、各ルールと空振り時間が同じ以下になる最も低い基準を選ぶ）
+g1 = pred[(pred.name == "ETTh2") & (pred.h == 1)]
+yb1 = g1["exceed"].to_numpy()
+match_rows = []
+for col, label in RULES.items():
+    rule_fp = int((g1[col] & ~g1["exceed"]).sum())
+    for c in np.round(np.arange(0.01, 1.0, 0.01), 2):
+        a = (g1["prob"] >= c).to_numpy()
+        if int((a & ~yb1).sum()) <= rule_fp:
+            break
+    for model, alert in [(f"LightGBM（基準{c:.0%}）", a), (label, g1[col].to_numpy())]:
+        match_rows.append(
+            {
+                "比較相手": label,
+                "model": model,
+                **ev.alert_metrics(yb1, alert),
+                **ev.episode_recall(yb1, alert),
+            }
+        )
+matched = pd.DataFrame(match_rows)
+save_table(matched.round(3), "matched_fp")
+print("\n[空振りをそろえた比較（ETTh2 1時間前）]\n", matched.round(3).to_string())
+
+
+# ================= 不確かさ（週単位のブロックブートストラップ） =================
+def uncertainty_rows(name, use, g, cutoff):
+    """予告率と「モデル − 比較相手」の差の 95% 区間。高温は熱波に固まるため週単位で再抽出する。"""
+    week = g.index.to_period("W").astype(str)
+    yb = g["exceed"].to_numpy()
+    if use == "翌日":
+        den, metric = yb, "高温日の予告率"
+    else:
+        den, metric = ev.episode_starts(yb), "高温の始まりの予告率"
+    model = (g["prob"] >= cutoff).to_numpy() & den
+    out = [
+        {
+            "name": name,
+            "use": use,
+            "metric": metric,
+            "model": "LightGBM",
+            **ev.block_bootstrap(week, model, den),
+        }
+    ]
+    others = {"現行の判断": "base_alert"} | {v: k for k, v in RULES.items() if k in g}
+    for label, col in others.items():
+        base = g[col].to_numpy() & den
+        out.append(
+            {
+                "name": name,
+                "use": use,
+                "metric": metric,
+                "model": label,
+                **ev.block_bootstrap(week, base, den),
+            }
+        )
+        out.append(
+            {
+                "name": name,
+                "use": use,
+                "metric": metric + "の差",
+                "model": f"LightGBM − {label}",
+                **ev.block_bootstrap(week, model.astype(int) - base.astype(int), den),
+            }
+        )
+    return out
+
+
+unc = pd.DataFrame(
+    uncertainty_rows("ETTh2", "1h", pred[(pred.name == "ETTh2") & (pred.h == 1)], CUTOFF["1h"])
+    + uncertainty_rows("ETTh2", "翌日", dpred[dpred.name == "ETTh2"], CUTOFF["翌日"])
+)
+save_table(unc.round(3), "uncertainty")
+print("\n[95% 区間（週単位ブロックブートストラップ）]\n", unc.round(3).to_string())
 
 if args.smoke:
     raise SystemExit(0)

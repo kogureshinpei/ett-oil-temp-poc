@@ -11,11 +11,24 @@ import matplotlib.pyplot as plt
 ROOT = Path(__file__).resolve().parents[2]
 FIG_DIR = ROOT / "outputs" / "figures"
 TABLE_DIR = ROOT / "outputs" / "tables"
-COLORS = {"ETTh1": "#2E5EAA", "ETTh2": "#D9822B", "model": "#2E5EAA", "base": "#9AA5B1",
-          "threshold": "#C23B22"}
+COLORS = {
+    "ETTh1": "#2E5EAA",
+    "ETTh2": "#D9822B",
+    "model": "#2E5EAA",
+    "base": "#9AA5B1",
+    "threshold": "#C23B22",
+}
 
-plt.rcParams.update({"figure.dpi": 120, "axes.spines.top": False, "axes.spines.right": False,
-                     "axes.grid": True, "grid.alpha": 0.3, "font.size": 11})
+plt.rcParams.update(
+    {
+        "figure.dpi": 120,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": True,
+        "grid.alpha": 0.3,
+        "font.size": 11,
+    }
+)
 
 
 def save(fig, name: str) -> Path:

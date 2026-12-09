@@ -19,8 +19,11 @@ def seasonal_naive(ot: pd.Series, index: pd.DatetimeIndex, horizon: int) -> np.n
 
 
 def climatology_prob(
-    y_train: pd.Series, train_index: pd.DatetimeIndex, test_index: pd.DatetimeIndex,
-    horizon: int, threshold: float,
+    y_train: pd.Series,
+    train_index: pd.DatetimeIndex,
+    test_index: pd.DatetimeIndex,
+    horizon: int,
+    threshold: float,
 ) -> np.ndarray:
     """「過去の同じ月・同じ時刻に閾値を超えた割合」を確率とする（経験則の定量版）。"""
     t_tr = train_index + pd.Timedelta(hours=horizon)

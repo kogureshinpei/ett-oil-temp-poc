@@ -32,7 +32,7 @@
 
 ---
 
-## 2. CEO レビュー結果（plan-ceo-review）
+## 2. CEO レビュー結果（plan-ceo-review、初回 2026-12-08。ホライズン・DLinear などは §10 で変更済み）
 
 ### 0A 前提の問い直し
 - 本当の成果物は「精度の高いモデル」ではなく **「予測で何の判断がどれだけ良くなるか」の定量的な答え**。
@@ -67,39 +67,36 @@
 
 ---
 
-## 3. アーキテクチャ（eng レビュー Section 1）
+## 3. アーキテクチャ（2026-12-09 時点の実装。当初案からの変更は §10）
 
 ```
 data/ETTh{1,2}.csv
-      │  load_ett()            ← 型・欠損・重複・等間隔チェック（失敗時は例外で止める）
+      │  data.load_ett()          ← 列・欠損・重複・等間隔チェック。artifact_hours() で毎月31日の埋め値を検出
       ▼
-  DataFrame (date index, 7 cols)
-      │  make_features()       ← ラグ / 移動統計 / カレンダー（時・曜日・年内日の sin/cos）
-      │                           ※ 未来情報を使わない。t 時点で既知の値のみ
+  features.make_xy(h)            ← ラグ・移動統計・時刻/曜日（予測時点までの値のみ）。目的変数 OT[t+h]、埋め値の日は除外
+  daily.make_daily_xy()          ← 前日18時に「明日は高温日か」を判定する日単位データ
       ▼
-  splits.py                     ← (a) 標準分割 12/4/4 ヶ月（先行研究と比較可能）
-      │                            (b) ローリングオリジン（季節別の精度）
-      │                            スケーラは各 fold の train のみで fit
+  splits.rolling_folds()         ← 2017-07 以降を 2 か月 × 6 期間。学習と評価の間に h+1 時間の空白
       ▼
-  models/                       ← naive(persistence) / seasonal-naive(24h,168h) /
-      │                            LightGBM(direct, ホライズン別, 分位点 0.1/0.5/0.9) / DLinear
+  models/  baselines（今の温度が続く・前日同時刻・気候値）
+           lgbm.DeltaRegressor（今からの変化量）／ExceedanceClassifier（閾値を超える確率、補正なし）
       ▼
-  evaluate.py                   ← 点予測: MAE・RMSE（°C, 元スケール）＋ 正規化 MSE/MAE（文献比較用）
-      │                            区間: PICP（被覆率）・幅
-      │                            警報: alerts.py で閾値超過イベント化 → 適合率・再現率・リードタイム
+  scripts/run_all.py             ← 比較相手：現行の判断＋単純ルール2種（上昇の延長／閾値−2℃かつ上昇中）
+      │                            evaluate: MAE・適合率/再現率・始まりの予告率・週単位ブロックブートストラップの区間
       ▼
-  explain.py (SHAP)  /  plots.py
+  outputs/tables/*.csv, outputs/figures/*.png
       ▼
-outputs/figures/*.png, outputs/tables/*.csv   →  report/（スライド）が参照
+  scripts/report_content.py（資料の中身の正本）→ build_slides.py（PPTX）／build_outline.py（資料骨子 Word）
+  tests/test_report_numbers.py ← 資料の数字が outputs/tables と一致するかを検査
 ```
 
 ### ディレクトリ
 ```
-src/ettpoc/        data.py features.py splits.py alerts.py evaluate.py explain.py plots.py
-src/ettpoc/models/ baselines.py lgbm.py dlinear.py
-scripts/run_all.py   ← 1 コマンドで全実験 → outputs/ を再生成
-notebooks/01_eda.ipynb  ← EDA（図は plots.py の関数を使い、スライドと同じ図を出す）
-tests/             report/             tasks/<task>/{todo,review}.md   tasks/lessons.md
+src/ettpoc/        data.py features.py splits.py daily.py evaluate.py plots.py models/{baselines,lgbm}.py
+scripts/           eda.py ablation_target.py run_all.py report_figures.py report_content.py build_slides.py build_outline.py
+tests/             test_pipeline.py（リーク・分割など）test_report_numbers.py（資料の数字の照合）
+report/            poc_report.pptx / poc_report.pdf / outline.docx
+tasks/<task>/{todo,review}.md   tasks/lessons.md
 ```
 
 ### 設計上の意思決定（スライド「工夫した点」の素材）
@@ -191,6 +188,7 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 - [x] T11 (P1) README（再現手順・データ出典・ライセンス・結果要約）
 - [x] T12 (P1) 報告スライド: `scripts/build_slides.py` → PPTX → Google スライド（Drive）→ `report/poc_report.pdf`。ユーザー確認待ち
 - [x] T12b (P1) 採用担当の指定フォーマットに準拠（2026-12-09）: 1スライド1メッセージ・Arial・スライド番号・出典、イシューツリー、ビジネスモデル、フェルミ推定、開発スケジュールと見積もり。資料骨子を `report/outline.docx`＋Google ドキュメントで作成。正本は `scripts/report_content.py`
+- [x] T12c (P1) 再レビュー（2026-12-09、下の GSTACK REVIEW REPORT）を反映: 単純ルールとの比較、週単位ブロックブートストラップ、条件付きの提案、誤解を招く表現の修正、数字の照合テスト
 - [ ] T13 (P1) 提出前チェック: 履歴に `docs/assignment/` が無いこと → Public 化 → URL 提出
 
 ---
@@ -226,7 +224,13 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 ## GSTACK REVIEW REPORT
 | Review | Runs | Status | Findings |
 |---|---|---|---|
-| plan-ceo-review (SELECTIVE) | 1 | DONE | アプローチB採用、追加3件採用・1件延期 |
-| plan-eng-review | 1 | DONE | CRITICAL 4件（リーク・off-by-one・分割・スケーラ）→ テスト計画に反映 |
+| plan-ceo-review (SELECTIVE) | 1 | DONE (2026-12-08) | アプローチB採用、追加3件採用・1件延期 |
+| plan-eng-review | 1 | DONE (2026-12-08) | CRITICAL 4件（リーク・off-by-one・分割・スケーラ）→ テスト計画に反映 |
+| plan-ceo-review (HOLD SCOPE) | 2 | DONE (2026-12-09) | 投資対効果の因果の飛躍 → 条件付きの提案（試験運用900万円が投資判断の対象）／警報基準と確率補正の矛盾 → 運用点として明記／数字の手書き → 照合テスト／CLAUDE.md の古い記述 → 更新 |
+| plan-eng-review | 2 | DONE (2026-12-09) | 「現行0%」は藁人形 → 単純ルール2種を比較に追加。結果: ルールでも始まりの76%を予告、MLの上積みは同じ予告数で空振り約3割減 |
+| outside voice (Claude subagent) | 1 | DONE (2026-12-09) | 誤解を招く表現6件 → すべて修正／二項区間は狭すぎる → 週単位ブロックブートストラップ（前日判定の差は未確定）／出動削減・設備投資の先送りの案も根拠なし → 不採用 |
 
-VERDICT: 分析は完了（2026-12-08）。残りは README とスライド。outside voice（独立レビュー）は未実施。
+VERDICT: 再レビューの指摘はすべて反映済み（2026-12-09）。残りは T13（提出前チェック → Public 化）。
+- [P3] (confidence 5/10) `evaluate.episode_starts`: 除外した31日や期間の境目をまたぐ高温区間を2回数える可能性。夜間に高温が続くことは少なく影響は小さいため未対応
+
+NO UNRESOLVED DECISIONS
