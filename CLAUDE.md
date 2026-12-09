@@ -189,7 +189,7 @@ tasks/<task>/{todo,review}.md   tasks/lessons.md
 - [x] T12 (P1) 報告スライド: `scripts/build_slides.py` → PPTX → Google スライド（Drive）→ `report/poc_report.pdf`。ユーザー確認待ち
 - [x] T12b (P1) 採用担当の指定フォーマットに準拠（2026-12-09）: 1スライド1メッセージ・Arial・スライド番号・出典、イシューツリー、ビジネスモデル、フェルミ推定、開発スケジュールと見積もり。資料骨子を `report/outline.docx`＋Google ドキュメントで作成。正本は `scripts/report_content.py`
 - [x] T12c (P1) 再レビュー（2026-12-09、下の GSTACK REVIEW REPORT）を反映: 単純ルールとの比較、週単位ブロックブートストラップ、条件付きの提案、誤解を招く表現の修正、数字の照合テスト
-- [ ] T13 (P1) 提出前チェック: 履歴に `docs/assignment/` が無いこと → Public 化 → URL 提出
+- [x] T13 (P1) 提出前チェック: 履歴に `docs/assignment/` が無いこと（2026-12-09 確認）→ Public 化済み → 提出メールは Gmail 下書き（ユーザーが送信）
 
 ---
 
