@@ -56,17 +56,38 @@ for n in names:
             p_reg = lgbm.fit_regressor(Xtr, ytr).predict(Xte)
             p_pers = bl.persistence(Xte)
             p_snaive = bl.seasonal_naive(df["OT"], Xte.index, h)
-            for model, p in [("LightGBM", p_reg), ("persistence", p_pers),
-                             ("seasonal_naive", p_snaive)]:
-                reg_rows.append({"name": n, "h": h, "fold": f.name, "model": model,
-                                 "mae": ev.mae(yte, p), "rmse": ev.rmse(yte, p)})
+            for model, p in [
+                ("LightGBM", p_reg),
+                ("persistence", p_pers),
+                ("seasonal_naive", p_snaive),
+            ]:
+                reg_rows.append(
+                    {
+                        "name": n,
+                        "h": h,
+                        "fold": f.name,
+                        "model": model,
+                        "mae": ev.mae(yte, p),
+                        "rmse": ev.rmse(yte, p),
+                    }
+                )
             clf = lgbm.ExceedanceClassifier().fit(Xtr, (ytr > thr[n]).astype(int))
-            preds.append(pd.DataFrame({
-                "name": n, "h": h, "fold": f.name, "y": yte.to_numpy(), "pred": p_reg,
-                "persistence": p_pers, "prob": clf.predict_proba(Xte),
-                "exceed": (yte > thr[n]).to_numpy(),
-                "base_alert": (Xte["OT_now"] > thr[n]).to_numpy(),
-            }, index=Xte.index))
+            preds.append(
+                pd.DataFrame(
+                    {
+                        "name": n,
+                        "h": h,
+                        "fold": f.name,
+                        "y": yte.to_numpy(),
+                        "pred": p_reg,
+                        "persistence": p_pers,
+                        "prob": clf.predict_proba(Xte),
+                        "exceed": (yte > thr[n]).to_numpy(),
+                        "base_alert": (Xte["OT_now"] > thr[n]).to_numpy(),
+                    },
+                    index=Xte.index,
+                )
+            )
 
 reg = pd.DataFrame(reg_rows)
 pred = pd.concat(preds)
@@ -84,11 +105,18 @@ for n in names:
     for f in pick(rolling_folds(Xd.index, MAX_LEAD_H)):
         Xtr, ytr, Xte, yte = split(Xd, yd, f)
         clf = lgbm.ExceedanceClassifier(DAILY_PARAMS, use_prepare=False).fit(Xtr, ytr)
-        day_preds.append(pd.DataFrame({
-            "name": n, "fold": f.name, "exceed": yte.to_numpy().astype(bool),
-            "prob": clf.predict_proba(Xte),
-            "base_alert": (Xte["OT_max24_abs"] > thr[n]).to_numpy(),  # 今日高温なら明日も
-        }, index=Xte.index.normalize() + pd.Timedelta(days=1)))
+        day_preds.append(
+            pd.DataFrame(
+                {
+                    "name": n,
+                    "fold": f.name,
+                    "exceed": yte.to_numpy().astype(bool),
+                    "prob": clf.predict_proba(Xte),
+                    "base_alert": (Xte["OT_max24_abs"] > thr[n]).to_numpy(),  # 今日高温なら明日も
+                },
+                index=Xte.index.normalize() + pd.Timedelta(days=1),
+            )
+        )
 dpred = pd.concat(day_preds)
 dpred.index.name = "day"
 save_table(dpred, "pred_daily")
@@ -102,9 +130,14 @@ def alert_rows(name, use, g, cutoff):
         ("LightGBM", g["prob"], g["prob"] >= cutoff),
         ("現行の判断", g["base_alert"].astype(float), g["base_alert"]),
     ]:
-        row = {"name": name, "use": use, "model": model,
-               "cutoff": cutoff if model == "LightGBM" else np.nan,
-               **ev.prob_metrics(yb, score.to_numpy()), **ev.alert_metrics(yb, alert.to_numpy())}
+        row = {
+            "name": name,
+            "use": use,
+            "model": model,
+            "cutoff": cutoff if model == "LightGBM" else np.nan,
+            **ev.prob_metrics(yb, score.to_numpy()),
+            **ev.alert_metrics(yb, alert.to_numpy()),
+        }
         if use != "翌日":
             row |= ev.episode_recall(yb, alert.to_numpy())
         out.append(row)
@@ -130,14 +163,27 @@ fig, axes = plt.subplots(1, 2, figsize=(11, 4))
 for ax, n in zip(axes, names, strict=True):
     s = reg_sum.loc[n]
     x = np.arange(len(s))
-    for i, (m, c, lab) in enumerate([("persistence", "#9AA5B1", "今の温度が続くと仮定"),
-                                     ("seasonal_naive", "#C9D1D9", "前日同時刻と同じと仮定"),
-                                     ("LightGBM", COLORS["model"], "LightGBM")]):
+    for i, (m, c, lab) in enumerate(
+        [
+            ("persistence", "#9AA5B1", "今の温度が続くと仮定"),
+            ("seasonal_naive", "#C9D1D9", "前日同時刻と同じと仮定"),
+            ("LightGBM", COLORS["model"], "LightGBM"),
+        ]
+    ):
         ax.bar(x + (i - 1) * 0.27, s[m], width=0.27, color=c, label=lab)
-    ax.set(xticks=x, xticklabels=[f"{h}時間後" for h in s.index], ylabel="平均誤差 MAE（℃）",
-           title=f"{n}: 温度予測の誤差（小さいほど良い）")
-fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=10,
-           bbox_to_anchor=(0.5, -0.08))
+    ax.set(
+        xticks=x,
+        xticklabels=[f"{h}時間後" for h in s.index],
+        ylabel="平均誤差 MAE（℃）",
+        title=f"{n}: 温度予測の誤差（小さいほど良い）",
+    )
+fig.legend(
+    *axes[0].get_legend_handles_labels(),
+    loc="lower center",
+    ncol=3,
+    fontsize=10,
+    bbox_to_anchor=(0.5, -0.08),
+)
 save(fig, "model_01_mae_by_horizon")
 
 # 2) 評価期間別（24h）
@@ -145,18 +191,28 @@ fig, ax = plt.subplots(figsize=(10, 4))
 for n in names:
     g = reg[(reg.name == n) & (reg.h == 24)].pivot(index="fold", columns="model", values="mae")
     ax.plot(g.index, g["LightGBM"], "o-", color=COLORS[n], label=f"{n} LightGBM")
-    ax.plot(g.index, g["persistence"], "o--", color=COLORS[n], alpha=0.4,
-            label=f"{n} 今の温度が続くと仮定")
-ax.set(title="24時間後の温度予測の誤差：評価期間（開始月）別", ylabel="MAE（℃）",
-       xlabel="評価期間の開始月（各 2 ヶ月）")
+    ax.plot(
+        g.index,
+        g["persistence"],
+        "o--",
+        color=COLORS[n],
+        alpha=0.4,
+        label=f"{n} 今の温度が続くと仮定",
+    )
+ax.set(
+    title="24時間後の温度予測の誤差：評価期間（開始月）別",
+    ylabel="MAE（℃）",
+    xlabel="評価期間の開始月（各 2 ヶ月）",
+)
 ax.legend(fontsize=9)
 save(fig, "model_02_mae_by_season")
 
 # 3) 実例: 1h 前の超過確率（ETTh2 の夏）
 g = pred[(pred.name == "ETTh2") & (pred.h == 1)].loc["2017-07-18":"2017-07-25"]
 idx = g.index + pd.Timedelta(hours=1)
-fig, (a1, a2) = plt.subplots(2, 1, figsize=(12, 5.5), sharex=True,
-                             gridspec_kw={"height_ratios": [2, 1]})
+fig, (a1, a2) = plt.subplots(
+    2, 1, figsize=(12, 5.5), sharex=True, gridspec_kw={"height_ratios": [2, 1]}
+)
 a1.plot(idx, g["y"], color="black", lw=1.2, label="実測")
 a1.plot(idx, g["pred"], color=COLORS["model"], lw=1, label="1時間前の予測")
 a1.axhline(thr["ETTh2"], color=COLORS["threshold"], ls="--", label="注意ライン（閾値）")
@@ -171,50 +227,84 @@ save(fig, "model_03_example_h1")
 # 4) 実例: 翌日判定（ETTh2 の 2017 年 5〜9 月）
 g = dpred[dpred.name == "ETTh2"].loc["2017-05-01":"2017-09-30"]
 fig, ax = plt.subplots(figsize=(12, 3.8))
-ax.bar(g.index, g["prob"] * 100, color=np.where(g["exceed"], COLORS["threshold"], "#9AA5B1"),
-       width=0.9)
+ax.bar(
+    g.index, g["prob"] * 100, color=np.where(g["exceed"], COLORS["threshold"], "#9AA5B1"), width=0.9
+)
 ax.axhline(CUTOFF["翌日"] * 100, color="black", ls=":", label=f"警報基準 {CUTOFF['翌日']:.0%}")
-ax.set(ylabel="前日18時に出した確率 %", ylim=(0, 100),
-       title="ETTh2: 「明日は高温日か」の前日判定（赤 = 実際に高温日、灰 = 高温なし）")
+ax.set(
+    ylabel="前日18時に出した確率 %",
+    ylim=(0, 100),
+    title="ETTh2: 「明日は高温日か」の前日判定（赤 = 実際に高温日、灰 = 高温なし）",
+)
 ax.legend(fontsize=9)
 save(fig, "model_04_example_daily")
 
 # 5) 確率の信頼性
 fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
-panels = [("1時間後", pred[(pred.name == "ETTh2") & (pred.h == 1)]),
-          ("24時間後", pred[(pred.name == "ETTh2") & (pred.h == 24)]),
-          ("翌日（日単位）", dpred[dpred.name == "ETTh2"])]
+panels = [
+    ("1時間後", pred[(pred.name == "ETTh2") & (pred.h == 1)]),
+    ("24時間後", pred[(pred.name == "ETTh2") & (pred.h == 24)]),
+    ("翌日（日単位）", dpred[dpred.name == "ETTh2"]),
+]
 for ax, (title, g) in zip(axes, panels, strict=True):
     cal = ev.calibration_table(g["exceed"], g["prob"])
     ax.plot(cal["predicted"] * 100, cal["observed"] * 100, "o-", color=COLORS["model"])
     for _, r in cal.iterrows():
-        ax.annotate(f"n={r['n']}", (r["predicted"] * 100, r["observed"] * 100), fontsize=7,
-                    xytext=(4, -10), textcoords="offset points")
+        ax.annotate(
+            f"n={r['n']}",
+            (r["predicted"] * 100, r["observed"] * 100),
+            fontsize=7,
+            xytext=(4, -10),
+            textcoords="offset points",
+        )
     save_table(cal, f"calibration_ETTh2_{title}")
     ax.plot([0, 100], [0, 100], color="gray", ls=":")
-    ax.set(xlabel="出した確率 %", ylabel="実際に超えた割合 %", title=f"ETTh2 {title}",
-           xlim=(0, 100), ylim=(0, 100))
+    ax.set(
+        xlabel="出した確率 %",
+        ylabel="実際に超えた割合 %",
+        title=f"ETTh2 {title}",
+        xlim=(0, 100),
+        ylim=(0, 100),
+    )
 fig.suptitle("「○○%」は信用できるか（対角線に近いほど良い）", y=1.04)
 save(fig, "model_05_calibration")
 
 # 6) 当たり方（適合率-再現率）と現行の判断・採用した基準
 fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
-panels = [("1h", pred[(pred.name == "ETTh2") & (pred.h == 1)]),
-          ("24h", pred[(pred.name == "ETTh2") & (pred.h == 24)]),
-          ("翌日", dpred[dpred.name == "ETTh2"])]
+panels = [
+    ("1h", pred[(pred.name == "ETTh2") & (pred.h == 1)]),
+    ("24h", pred[(pred.name == "ETTh2") & (pred.h == 24)]),
+    ("翌日", dpred[dpred.name == "ETTh2"]),
+]
 titles = {"1h": "1時間前の警報", "24h": "24時間前の警報（1時間単位）", "翌日": "前日の高温日判定"}
 for ax, (use, g) in zip(axes, panels, strict=True):
     prec, rec, _ = precision_recall_curve(g["exceed"], g["prob"])
     ax.plot(rec * 100, prec * 100, color=COLORS["model"], label="LightGBM（基準を変えた場合）")
     a = alerts.loc[("ETTh2", use)]
-    ax.scatter(a.loc["LightGBM", "recall"] * 100, a.loc["LightGBM", "precision"] * 100, s=90,
-               color=COLORS["model"], edgecolor="black", zorder=3,
-               label=f"LightGBM（採用基準 {CUTOFF[use]:.0%}）")
-    ax.scatter(a.loc["現行の判断", "recall"] * 100, a.loc["現行の判断", "precision"] * 100, s=90,
-               color=COLORS["threshold"], zorder=3, label="現行の判断")
-    ax.set(xlabel="再現率 %（高温のうち事前に警報できた割合）",
-           ylabel="適合率 %（警報のうち当たった割合）", title=titles[use],
-           xlim=(0, 102), ylim=(0, 102))
+    ax.scatter(
+        a.loc["LightGBM", "recall"] * 100,
+        a.loc["LightGBM", "precision"] * 100,
+        s=90,
+        color=COLORS["model"],
+        edgecolor="black",
+        zorder=3,
+        label=f"LightGBM（採用基準 {CUTOFF[use]:.0%}）",
+    )
+    ax.scatter(
+        a.loc["現行の判断", "recall"] * 100,
+        a.loc["現行の判断", "precision"] * 100,
+        s=90,
+        color=COLORS["threshold"],
+        zorder=3,
+        label="現行の判断",
+    )
+    ax.set(
+        xlabel="再現率 %（高温のうち事前に警報できた割合）",
+        ylabel="適合率 %（警報のうち当たった割合）",
+        title=titles[use],
+        xlim=(0, 102),
+        ylim=(0, 102),
+    )
     ax.legend(fontsize=8, loc="lower left")
 fig.suptitle("ETTh2: 警報の当たり方（右上ほど良い）", y=1.04)
 save(fig, "model_06_pr_curves")
@@ -244,7 +334,9 @@ save_table(grp.round(3), "shap_group_share")
 print("\n[SHAP 寄与の割合]\n", grp.round(2))
 fig, ax = plt.subplots(figsize=(10, 3.5))
 (grp.T * 100).plot.barh(stacked=True, ax=ax, color=["#2E5EAA", "#D9822B", "#6BAF5B"])
-ax.set(xlabel="予測への寄与の割合 %（SHAP 絶対値の平均）", title="温度予測は何を手がかりにしているか")
+ax.set(
+    xlabel="予測への寄与の割合 %（SHAP 絶対値の平均）", title="温度予測は何を手がかりにしているか"
+)
 ax.legend(fontsize=10, loc="upper left", bbox_to_anchor=(1.01, 1))
 save(fig, "model_07_shap_groups")
 
@@ -258,10 +350,18 @@ for src in names:
             f = rolling_folds(Xt.index, h)[-1]
             Xtr, ytr, _, _ = split(Xs, ys, f)
             _, _, Xte, yte = split(Xt, yt, f)
-            gen_rows.append({"train": src, "test": tgt, "h": h,
-                             "mae": ev.mae(yte, lgbm.fit_regressor(Xtr, ytr).predict(Xte))})
+            gen_rows.append(
+                {
+                    "train": src,
+                    "test": tgt,
+                    "h": h,
+                    "mae": ev.mae(yte, lgbm.fit_regressor(Xtr, ytr).predict(Xte)),
+                }
+            )
 gen = pd.DataFrame(gen_rows)
 save_table(gen.round(3), "generalization")
-print("\n[変圧器間の汎化 MAE ℃（2018-05〜06 で評価）]\n",
-      gen.pivot_table(index=["test", "h"], columns="train", values="mae").round(2))
+print(
+    "\n[変圧器間の汎化 MAE ℃（2018-05〜06 で評価）]\n",
+    gen.pivot_table(index=["test", "h"], columns="train", values="mae").round(2),
+)
 print("\n閾値:", {k: round(float(v), 2) for k, v in thr.items()})

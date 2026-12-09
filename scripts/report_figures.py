@@ -26,8 +26,11 @@ save(fig, "report_01_alert_summary")
 
 # 2) 設計判断の根拠: 「温度そのもの」か「今からの変化量」か（ETTh1 は年で水準が変わる）
 ab = pd.read_csv(TABLE_DIR / "ablation_target.csv").query("h in [1, 24]")
-labels = {"A_水準を予測": "温度そのものを予測", "D_変化量+相対特徴+季節なし": "変化量を予測（採用）",
-          "persistence": "今の温度が続くと仮定"}
+labels = {
+    "A_水準を予測": "温度そのものを予測",
+    "D_変化量+相対特徴+季節なし": "変化量を予測（採用）",
+    "persistence": "今の温度が続くと仮定",
+}
 fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
 for ax, n in zip(axes, ["ETTh1", "ETTh2"], strict=True):
     g = ab[ab.name == n].set_index("h")[list(labels)]

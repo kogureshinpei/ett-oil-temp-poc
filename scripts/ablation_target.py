@@ -44,14 +44,26 @@ for n in ["ETTh1", "ETTh2"]:
                 "persistence": Xte["OT_now"].to_numpy(),
                 "A_水準を予測": fit_predict(Xtr, ytr, Xte, delta=False),
                 "B_変化量を予測": fit_predict(Xtr, ytr, Xte, delta=True),
-                "C_変化量+季節特徴なし": fit_predict(Xtr.drop(columns=DOY), ytr,
-                                             Xte.drop(columns=DOY), delta=True),
-                "D_変化量+相対特徴+季節なし": fit_predict(relative(Xtr).drop(columns=DOY), ytr,
-                                                relative(Xte).drop(columns=DOY), delta=True),
+                "C_変化量+季節特徴なし": fit_predict(
+                    Xtr.drop(columns=DOY), ytr, Xte.drop(columns=DOY), delta=True
+                ),
+                "D_変化量+相対特徴+季節なし": fit_predict(
+                    relative(Xtr).drop(columns=DOY),
+                    ytr,
+                    relative(Xte).drop(columns=DOY),
+                    delta=True,
+                ),
             }
             for k, p in res.items():
-                rows.append({"name": n, "h": h, "fold": f.name, "variant": k,
-                             "mae": float(np.mean(np.abs(yte.to_numpy() - p)))})
+                rows.append(
+                    {
+                        "name": n,
+                        "h": h,
+                        "fold": f.name,
+                        "variant": k,
+                        "mae": float(np.mean(np.abs(yte.to_numpy() - p))),
+                    }
+                )
 
 r = pd.DataFrame(rows)
 save_table(r, "ablation_target_by_fold")

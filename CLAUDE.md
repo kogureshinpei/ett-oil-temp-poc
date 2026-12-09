@@ -190,6 +190,7 @@ tests/             report/             tasks/<task>/{todo,review}.md   tasks/les
 - [x] T10 (P1) `scripts/run_all.py`（`--smoke` で動作確認のみ）
 - [x] T11 (P1) README（再現手順・データ出典・ライセンス・結果要約）
 - [x] T12 (P1) 報告スライド: `scripts/build_slides.py` → PPTX → Google スライド（Drive）→ `report/poc_report.pdf`。ユーザー確認待ち
+- [x] T12b (P1) 採用担当の指定フォーマットに準拠（2026-12-09）: 1スライド1メッセージ・Arial・スライド番号・出典、イシューツリー、ビジネスモデル、フェルミ推定、開発スケジュールと見積もり。資料骨子を `report/outline.docx`＋Google ドキュメントで作成。正本は `scripts/report_content.py`
 - [ ] T13 (P1) 提出前チェック: 履歴に `docs/assignment/` が無いこと → Public 化 → URL 提出
 
 ---

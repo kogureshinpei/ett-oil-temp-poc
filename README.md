@@ -3,7 +3,9 @@
 変圧器のオイル温度（OT）を予測して、**閾値を超える前に知らせる**ことが、運用・保全判断にどの程度役立つかを検証する PoC です。
 公開データセット ETT（Electricity Transformer Temperature）を使っています。
 
-報告スライド（PDF）: `report/` に置きます。
+- 報告スライド: `report/poc_report.pdf`（`scripts/build_slides.py` で生成）
+- 資料骨子（イシューツリー・リード文・構成・中身・出典）: `report/outline.docx`（`scripts/build_outline.py` で生成）
+- スライドと骨子の中身は `scripts/report_content.py` が正本です（同じ定義から両方を作るので食い違いません）
 
 ## 結論（ETTh2、2017年7月〜2018年6月で評価）
 
@@ -25,6 +27,8 @@ uv run python scripts/eda.py             # EDA の図表
 uv run python scripts/ablation_target.py # 設計判断の比較（約5分）
 uv run python scripts/run_all.py         # 本実験（約5分）。--smoke で動作確認のみ
 uv run python scripts/report_figures.py  # スライド用まとめ図
+uv run python scripts/build_slides.py    # スライド（PPTX）
+uv run python scripts/build_outline.py   # 資料骨子（Word）
 ```
 
 図は `outputs/figures/`、数値は `outputs/tables/` に出力されます。スライドの数値はすべてここから取っています。
@@ -42,7 +46,7 @@ src/ettpoc/
   models/             ベースライン、LightGBM（変化量の回帰・超過確率の分類）
 scripts/              eda / ablation_target / run_all / report_figures
 tests/                未来の情報の混入、目的変数のずれ、分割の重なりなどのテスト
-report/               スライドの下書きと PDF
+report/               スライド（PPTX / PDF）と資料骨子（Word）
 ```
 
 ## 主な設計判断
